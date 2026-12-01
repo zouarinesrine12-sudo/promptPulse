@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "979301267516",
+    "project_id": "mamzen-d541e",
+    "storage_bucket": "mamzen-d541e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:979301267516:android:2128cab3414f97c08c2b39",
+        "android_client_info": {
+          "package_name": "com.example.mamzen"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDnemx-yfdqs5RtSxRKAv-UATroQ3jLhpY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

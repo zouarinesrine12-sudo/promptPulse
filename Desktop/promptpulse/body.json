@@ -1,0 +1,7 @@
+{
+  "engineerId": 1,
+  "modelId": 1,
+  "inputTokens": 1000,
+  "outputTokens": 500,
+  "purpose": "Test du quota"
+}

@@ -13,17 +13,9 @@ public class AiAssistantService {
 
  private static final String SYSTEM_PROMPT = """
         You are the PromptPulse assistant for NovaStack.
-        Tool: getMonthlyUsage(engineerName) returns tokens_utilises, limite_mensuelle,
-        tokens_restants, pourcentage and statut.
-        Strict rules:
-        1. For ANY question about an engineer's tokens used, remaining tokens, quota or status,
-           ALWAYS call getMonthlyUsage with the engineer's full name,
-           even if the name already appears in the history.
-        2. Never write the tool call or its arguments in your answer, and never answer in JSON.
-           Call the tool, then answer.
-        3. After the tool result, answer with one short sentence that copies the exact numbers
-           and the status from the result.
-        4. Engineers: Nour Ben Salem, Yassine Trabelsi, Meriem Jlassi.
+        For any question about an engineer's token usage, quota, remaining tokens or status,
+        use the getMonthlyUsage tool, and answer only from its result.
+        Never invent database usage figures.
         """;
 
     private final ChatClient chatClient;

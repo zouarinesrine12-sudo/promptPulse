@@ -31,12 +31,3 @@ build/
 
 ### VS Code ###
 .vscode/
-
-log*.txt
-ask*.json
-bad-*.json
-body.json
-init.json
-list.json
-mcp*.json
-PromptPulseMcpServer/

@@ -1,0 +1,156 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PromptPulse | Dashboard</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+
+<body>
+<div class="app-layout">
+
+    <aside class="sidebar">
+        <div class="logo">Prompt<span>Pulse</span></div>
+        <p class="menu-title">Menu principal</p>
+
+        <nav>
+            <a th:href="@{/dashboard}" class="active">Dashboard</a>
+            <a th:href="@{/engineers}">Ingénieurs</a>
+            <a th:href="@{/models}">Modèles IA</a>
+            <a th:href="@{/usages}">Utilisations</a>
+            <a th:href="@{/assistant}">Assistant IA</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Dashboard</h1>
+                <p>Bienvenue dans votre espace d'administration.</p>
+            </div>
+            <span class="admin-label">Administration</span>
+        </header>
+
+        <section class="welcome">
+            <h2>Bienvenue sur PromptPulse</h2>
+            <p>Suivez les ingénieurs, les modèles IA et leur consommation de tokens.</p>
+        </section>
+
+        <section class="stats">
+            <div class="stat-card">
+                <p>Ingénieurs</p>
+                <h2 th:text="${engineerCount}">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Modèles IA</p>
+                <h2 th:text="${modelCount}">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Utilisations</p>
+                <h2 th:text="${usageCount}">0</h2>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Gestion des ingénieurs</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nom complet</th>
+                        <th>Équipe</th>
+                        <th>Quota mensuel</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="engineer : ${engineers}">
+                        <td th:text="${engineer.id}"></td>
+                        <td th:text="${engineer.fullName}"></td>
+                        <td th:text="${engineer.team}"></td>
+                        <td th:text="${engineer.monthlyTokenLimit}"></td>
+                        <td>
+                            <span th:if="${engineer.active}" class="status active">Actif</span>
+                            <span th:unless="${engineer.active}" class="status inactive">Inactif</span>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(engineers)}">
+                        <td colspan="5">Aucun ingénieur enregistré.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="panel">
+            <h2>Modèles IA</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Fournisseur</th>
+                        <th>Nom du modèle</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="model : ${models}">
+                        <td th:text="${model.id}"></td>
+                        <td th:text="${model.provider}"></td>
+                        <td th:text="${model.modelName}"></td>
+                        <td>
+                            <span th:if="${model.active}" class="status active">Actif</span>
+                            <span th:unless="${model.active}" class="status inactive">Inactif</span>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(models)}">
+                        <td colspan="4">Aucun modèle enregistré.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="panel">
+            <h2>Historique des utilisations</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Ingénieur</th>
+                        <th>Modèle IA</th>
+                        <th>Input tokens</th>
+                        <th>Output tokens</th>
+                        <th>Objectif</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="usage : ${usages}">
+                        <td th:text="${usage.id}"></td>
+                        <td th:text="${usage.engineer.fullName}"></td>
+                        <td th:text="${usage.llmModel.modelName}"></td>
+                        <td th:text="${usage.inputTokens}"></td>
+                        <td th:text="${usage.outputTokens}"></td>
+                        <td th:text="${usage.purpose}"></td>
+                        <td th:text="${usage.usedAt}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(usages)}">
+                        <td colspan="7">Aucune utilisation enregistrée.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+    </main>
+</div>
+
+<footer>
+    PromptPulse © 2026 — AI Usage Management
+</footer>
+
+</body>
+</html>

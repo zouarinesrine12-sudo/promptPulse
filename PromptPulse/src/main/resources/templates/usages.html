@@ -1,0 +1,396 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PromptPulse | Utilisations</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+
+    <style>
+        .usage-form {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin-top: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            color: #263451;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 12px;
+            border: 1px solid #dce2ec;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .submit-btn {
+            background: #5965d8;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 13px 22px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .submit-btn:hover {
+            background: #424dbb;
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .message {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .success {
+            display: block;
+            background: #e5f8ed;
+            color: #16713d;
+        }
+
+        .error {
+            display: block;
+            background: #fdeaea;
+            color: #b42318;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        @media(max-width: 650px) {
+            .usage-form {
+                grid-template-columns: 1fr;
+            }
+
+            .form-group.full-width {
+                grid-column: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="app-layout">
+
+    <aside class="sidebar">
+        <div class="logo">Prompt<span>Pulse</span></div>
+        <p class="menu-title">MENU PRINCIPAL</p>
+
+        <nav>
+            <a th:href="@{/dashboard}">Dashboard</a>
+            <a th:href="@{/engineers}">Ingénieurs</a>
+            <a th:href="@{/models}">Modèles IA</a>
+            <a th:href="@{/usages}" class="active">Utilisations</a>
+            <a th:href="@{/assistant}">Assistant IA</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Historique des utilisations</h1>
+                <p>Suivi de la consommation des tokens IA.</p>
+            </div>
+            <span class="admin-label">Administration</span>
+        </header>
+
+        <section class="welcome">
+            <h2>Consommation IA</h2>
+            <p>Enregistrez et consultez les utilisations des modèles IA.</p>
+        </section>
+
+        <!-- FORMULAIRE POST -->
+        <section class="panel">
+
+            <h2>Ajouter une utilisation</h2>
+            <p>Enregistrer une nouvelle consommation de tokens.</p>
+
+            <form id="usageForm" class="usage-form">
+
+                <div class="form-group">
+                    <label for="engineerId">Ingénieur</label>
+                    <select id="engineerId" required>
+                        <option value="">Chargement des ingénieurs...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="modelId">Modèle IA</label>
+                    <select id="modelId" required>
+                        <option value="">Chargement des modèles...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="inputTokens">Input tokens</label>
+                    <input type="number" id="inputTokens"
+                           min="0" required placeholder="Ex : 1000">
+                </div>
+
+                <div class="form-group">
+                    <label for="outputTokens">Output tokens</label>
+                    <input type="number" id="outputTokens"
+                           min="0" required placeholder="Ex : 500">
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="purpose">Objectif de l'utilisation</label>
+                    <input type="text" id="purpose"
+                           required placeholder="Ex : Code review">
+                </div>
+
+                <div class="form-group full-width">
+                    <button type="submit" class="submit-btn" id="submitBtn">
+                        Enregistrer l'utilisation
+                    </button>
+                </div>
+
+            </form>
+
+            <div id="message" class="message"></div>
+
+        </section>
+
+        <!-- HISTORIQUE GET -->
+        <section class="panel">
+
+            <h2>Historique détaillé</h2>
+            <p>Liste des utilisations enregistrées dans la base de données.</p>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Ingénieur</th>
+                            <th>Modèle IA</th>
+                            <th>Input tokens</th>
+                            <th>Output tokens</th>
+                            <th>Objectif</th>
+                            <th>Date</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="usageTableBody">
+                        <tr>
+                            <td colspan="8">Chargement...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+    </main>
+</div>
+
+<footer>PromptPulse © 2026 — AI Usage Management</footer>
+
+<script>
+
+    const API = "/api";
+
+    // Afficher un message de succès ou d'erreur
+    function showMessage(message, type) {
+        const element = document.getElementById("message");
+
+        element.textContent = message;
+        element.className = "message " + type;
+    }
+
+    // GET : charger les ingénieurs
+    async function loadEngineers() {
+        const select = document.getElementById("engineerId");
+
+        try {
+            const response = await fetch(API + "/engineers");
+
+            if (!response.ok) {
+                throw new Error("Impossible de charger les ingénieurs.");
+            }
+
+            const engineers = await response.json();
+
+            select.innerHTML = '<option value="">Choisir un ingénieur</option>';
+
+            engineers.forEach(engineer => {
+                const option = document.createElement("option");
+                option.value = engineer.id;
+                option.textContent = engineer.fullName;
+                select.appendChild(option);
+            });
+
+        } catch (error) {
+            select.innerHTML = '<option value="">Erreur de chargement</option>';
+            showMessage(error.message, "error");
+        }
+    }
+
+    // GET : charger les modèles
+    async function loadModels() {
+        const select = document.getElementById("modelId");
+
+        try {
+            const response = await fetch(API + "/models");
+
+            if (!response.ok) {
+                throw new Error("Impossible de charger les modèles.");
+            }
+
+            const models = await response.json();
+
+            select.innerHTML = '<option value="">Choisir un modèle</option>';
+
+            models.forEach(model => {
+                const option = document.createElement("option");
+                option.value = model.id;
+                option.textContent = model.modelName;
+                select.appendChild(option);
+            });
+
+        } catch (error) {
+            select.innerHTML = '<option value="">Erreur de chargement</option>';
+            showMessage(error.message, "error");
+        }
+    }
+
+    // GET : charger l'historique
+    async function loadUsages() {
+        const tbody = document.getElementById("usageTableBody");
+
+        try {
+            const response = await fetch(API + "/usages");
+
+            if (!response.ok) {
+                throw new Error("Impossible de charger l'historique.");
+            }
+
+            const usages = await response.json();
+
+            tbody.innerHTML = "";
+
+            if (usages.length === 0) {
+                tbody.innerHTML =
+                    '<tr><td colspan="8">Aucune utilisation enregistrée.</td></tr>';
+                return;
+            }
+
+            usages.forEach(usage => {
+                const row = document.createElement("tr");
+
+                const values = [
+                    usage.id,
+                    usage.engineerName,
+                    usage.modelName,
+                    usage.inputTokens,
+                    usage.outputTokens,
+                    usage.purpose,
+                    usage.usedAt ? new Date(usage.usedAt).toLocaleString("fr-FR") : "",
+                    Number(usage.inputTokens) + Number(usage.outputTokens)
+                ];
+
+                values.forEach(value => {
+                    const cell = document.createElement("td");
+                    cell.textContent = value ?? "";
+                    row.appendChild(cell);
+                });
+
+                tbody.appendChild(row);
+            });
+
+        } catch (error) {
+            tbody.innerHTML =
+                '<tr><td colspan="8">Erreur : ' + error.message + '</td></tr>';
+        }
+    }
+
+    // POST : enregistrer une utilisation
+    document.getElementById("usageForm").addEventListener("submit",
+        async function(event) {
+
+            event.preventDefault();
+
+            const button = document.getElementById("submitBtn");
+            button.disabled = true;
+            button.textContent = "Enregistrement...";
+
+            const data = {
+                engineerId: Number(document.getElementById("engineerId").value),
+                modelId: Number(document.getElementById("modelId").value),
+                inputTokens: Number(document.getElementById("inputTokens").value),
+                outputTokens: Number(document.getElementById("outputTokens").value),
+                purpose: document.getElementById("purpose").value.trim()
+            };
+
+            try {
+                const response = await fetch(API + "/usages", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json().catch(() => null);
+
+                if (!response.ok) {
+                    throw new Error(
+                        result?.message || result?.error ||
+                        "Erreur HTTP " + response.status
+                    );
+                }
+
+                showMessage(
+                    "Utilisation enregistrée avec succès ! ID : " + result.id,
+                    "success"
+                );
+
+                document.getElementById("usageForm").reset();
+
+                await loadUsages();
+
+            } catch (error) {
+                showMessage(error.message, "error");
+            } finally {
+                button.disabled = false;
+                button.textContent = "Enregistrer l'utilisation";
+            }
+        }
+    );
+
+    // Chargement initial
+    loadEngineers();
+    loadModels();
+    loadUsages();
+
+</script>
+
+</body>
+</html>

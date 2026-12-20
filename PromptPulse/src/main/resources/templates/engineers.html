@@ -1,0 +1,330 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PromptPulse | Ingénieurs</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+
+    <style>
+        .search-box {
+            width: 100%;
+            max-width: 400px;
+            padding: 12px;
+            margin: 15px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        .action-btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            background: #5265d5;
+            color: white;
+            cursor: pointer;
+        }
+
+        .action-btn:hover {
+            background: #3d4fb8;
+        }
+
+        .quota-panel {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 10px;
+            background: #f5f6fc;
+            display: none;
+        }
+
+        .quota-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .quota-card {
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        .quota-card p {
+            margin-bottom: 5px;
+            color: #666;
+        }
+
+        .quota-card strong {
+            font-size: 20px;
+        }
+
+        .progress-container {
+            margin-top: 20px;
+            background: #ddd;
+            border-radius: 10px;
+            height: 12px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0;
+            background: #5265d5;
+            transition: width 0.3s;
+        }
+
+        .message {
+            margin-top: 12px;
+            color: #555;
+        }
+    </style>
+</head>
+
+<body>
+<div class="app-layout">
+
+    <aside class="sidebar">
+        <div class="logo">Prompt<span>Pulse</span></div>
+        <p class="menu-title">MENU PRINCIPAL</p>
+        <nav>
+            <a th:href="@{/dashboard}">Dashboard</a>
+            <a th:href="@{/engineers}" class="active">Ingénieurs</a>
+            <a th:href="@{/models}">Modèles IA</a>
+            <a th:href="@{/usages}">Utilisations</a>
+            <a th:href="@{/assistant}">Assistant IA</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Gestion des ingénieurs</h1>
+                <p>Consultez les ingénieurs et leurs quotas.</p>
+            </div>
+            <span class="admin-label">Administration</span>
+        </header>
+
+        <section class="welcome">
+            <h2>Liste des ingénieurs</h2>
+            <p>Gérez les informations et suivez les quotas mensuels.</p>
+        </section>
+
+        <section class="panel">
+            <h2>Ingénieurs enregistrés</h2>
+
+            <input
+                type="text"
+                id="searchInput"
+                class="search-box"
+                placeholder="Rechercher par nom ou équipe..."
+            >
+
+            <p id="loadingMessage" class="message">Chargement des ingénieurs...</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nom complet</th>
+                        <th>Équipe</th>
+                        <th>Quota mensuel</th>
+                        <th>Statut</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="engineersTableBody"></tbody>
+            </table>
+
+            <p id="errorMessage" class="message"></p>
+        </section>
+
+        <section class="panel quota-panel" id="quotaPanel">
+            <h2>Quota de l'ingénieur</h2>
+            <h3 id="quotaEngineerName"></h3>
+
+            <div class="quota-grid">
+                <div class="quota-card">
+                    <p>Limite mensuelle</p>
+                    <strong id="monthlyLimit">0</strong>
+                </div>
+
+                <div class="quota-card">
+                    <p>Tokens consommés</p>
+                    <strong id="consumedTokens">0</strong>
+                </div>
+
+                <div class="quota-card">
+                    <p>Tokens restants</p>
+                    <strong id="remainingTokens">0</strong>
+                </div>
+
+                <div class="quota-card">
+                    <p>Utilisation</p>
+                    <strong id="usagePercent">0 %</strong>
+                </div>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+
+            <p class="message">
+                Statut du quota :
+                <strong id="quotaStatus"></strong>
+            </p>
+        </section>
+
+    </main>
+</div>
+
+<footer>PromptPulse © 2026 — AI Usage Management</footer>
+
+<script>
+    const tableBody = document.getElementById("engineersTableBody");
+    const searchInput = document.getElementById("searchInput");
+    const loadingMessage = document.getElementById("loadingMessage");
+    const errorMessage = document.getElementById("errorMessage");
+
+    let engineers = [];
+
+    // GET : récupérer tous les ingénieurs
+    async function loadEngineers() {
+        loadingMessage.textContent = "Chargement des ingénieurs...";
+        errorMessage.textContent = "";
+
+        try {
+            const response = await fetch("/api/engineers");
+
+            if (!response.ok) {
+                throw new Error("Erreur HTTP : " + response.status);
+            }
+
+            engineers = await response.json();
+
+            displayEngineers(engineers);
+            loadingMessage.textContent =
+                engineers.length === 0
+                    ? "Aucun ingénieur enregistré."
+                    : "";
+
+        } catch (error) {
+            loadingMessage.textContent = "";
+            errorMessage.textContent =
+                "Impossible de charger les ingénieurs : " + error.message;
+        }
+    }
+
+    // Afficher les ingénieurs dans le tableau
+    function displayEngineers(list) {
+        tableBody.replaceChildren();
+
+        list.forEach(engineer => {
+            const row = document.createElement("tr");
+
+            function addCell(value) {
+                const cell = document.createElement("td");
+                cell.textContent = value ?? "-";
+                row.appendChild(cell);
+            }
+
+            addCell(engineer.id);
+            addCell(engineer.fullName);
+            addCell(engineer.team);
+            addCell(engineer.monthlyTokenLimit);
+
+            const statusCell = document.createElement("td");
+            const status = document.createElement("span");
+
+            status.textContent = engineer.active ? "Actif" : "Inactif";
+            status.className = engineer.active
+                ? "status active"
+                : "status inactive";
+
+            statusCell.appendChild(status);
+            row.appendChild(statusCell);
+
+            const actionCell = document.createElement("td");
+            const button = document.createElement("button");
+
+            button.textContent = "Voir le quota";
+            button.className = "action-btn";
+            button.addEventListener("click", () => {
+                loadQuota(engineer.id);
+            });
+
+            actionCell.appendChild(button);
+            row.appendChild(actionCell);
+
+            tableBody.appendChild(row);
+        });
+    }
+
+    // Recherche par nom ou équipe
+    searchInput.addEventListener("input", function () {
+        const keyword = this.value.toLowerCase().trim();
+
+        const filteredEngineers = engineers.filter(engineer =>
+            (engineer.fullName || "").toLowerCase().includes(keyword) ||
+            (engineer.team || "").toLowerCase().includes(keyword)
+        );
+
+        displayEngineers(filteredEngineers);
+    });
+
+    // GET : récupérer le quota d'un ingénieur
+    async function loadQuota(id) {
+        const quotaPanel = document.getElementById("quotaPanel");
+        const quotaStatus = document.getElementById("quotaStatus");
+
+        quotaPanel.style.display = "block";
+        quotaStatus.textContent = "Chargement...";
+
+        try {
+            const response = await fetch(`/api/engineers/${id}/quota`);
+
+            if (!response.ok) {
+                throw new Error("Erreur HTTP : " + response.status);
+            }
+
+            const quota = await response.json();
+
+            document.getElementById("quotaEngineerName").textContent =
+                quota.engineerName;
+
+            document.getElementById("monthlyLimit").textContent =
+                quota.monthlyLimit.toLocaleString("fr-FR");
+
+            document.getElementById("consumedTokens").textContent =
+                quota.consumedTokens.toLocaleString("fr-FR");
+
+            document.getElementById("remainingTokens").textContent =
+                quota.remainingTokens.toLocaleString("fr-FR");
+
+            document.getElementById("usagePercent").textContent =
+                quota.usagePercent.toFixed(2) + " %";
+
+            document.getElementById("quotaStatus").textContent =
+                quota.status;
+
+            const progress = Math.max(0, Math.min(100, quota.usagePercent));
+
+            document.getElementById("progressBar").style.width =
+                progress + "%";
+
+        } catch (error) {
+            quotaStatus.textContent =
+                "Impossible de charger le quota : " + error.message;
+        }
+    }
+
+    // Chargement initial
+    loadEngineers();
+</script>
+
+</body>
+</html>

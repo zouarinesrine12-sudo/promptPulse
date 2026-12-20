@@ -1,0 +1,190 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PromptPulse | Modèles IA</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+
+    <style>
+        .search-box {
+            width: 100%;
+            max-width: 400px;
+            padding: 12px;
+            margin: 15px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        .message {
+            margin: 12px 0;
+            color: #666;
+        }
+
+        .model-count {
+            margin-bottom: 15px;
+            color: #5265d5;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+<div class="app-layout">
+
+    <aside class="sidebar">
+        <div class="logo">Prompt<span>Pulse</span></div>
+        <p class="menu-title">MENU PRINCIPAL</p>
+        <nav>
+            <a th:href="@{/dashboard}">Dashboard</a>
+            <a th:href="@{/engineers}">Ingénieurs</a>
+            <a th:href="@{/models}" class="active">Modèles IA</a>
+            <a th:href="@{/usages}">Utilisations</a>
+            <a th:href="@{/assistant}">Assistant IA</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Modèles IA</h1>
+                <p>Gestion des modèles d'intelligence artificielle.</p>
+            </div>
+            <span class="admin-label">Administration</span>
+        </header>
+
+        <section class="welcome">
+            <h2>Bibliothèque des modèles</h2>
+            <p>Consultez les fournisseurs et les modèles disponibles.</p>
+        </section>
+
+        <section class="panel">
+            <h2>Modèles enregistrés</h2>
+
+            <input
+                type="text"
+                id="searchInput"
+                class="search-box"
+                placeholder="Rechercher par fournisseur ou nom du modèle..."
+            >
+
+            <p id="loadingMessage" class="message">
+                Chargement des modèles...
+            </p>
+
+            <p id="modelCount" class="model-count"></p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Fournisseur</th>
+                        <th>Nom du modèle</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+
+                <tbody id="modelsTableBody"></tbody>
+            </table>
+
+            <p id="errorMessage" class="message"></p>
+        </section>
+
+    </main>
+</div>
+
+<footer>PromptPulse © 2026 — AI Usage Management</footer>
+
+<script>
+    const tableBody = document.getElementById("modelsTableBody");
+    const searchInput = document.getElementById("searchInput");
+    const loadingMessage = document.getElementById("loadingMessage");
+    const errorMessage = document.getElementById("errorMessage");
+    const modelCount = document.getElementById("modelCount");
+
+    let models = [];
+
+    // GET : récupérer tous les modèles depuis l'API REST
+    async function loadModels() {
+        loadingMessage.textContent = "Chargement des modèles...";
+        errorMessage.textContent = "";
+
+        try {
+            const response = await fetch("/api/models");
+
+            if (!response.ok) {
+                throw new Error("Erreur HTTP : " + response.status);
+            }
+
+            models = await response.json();
+
+            displayModels(models);
+
+            loadingMessage.textContent =
+                models.length === 0
+                    ? "Aucun modèle enregistré."
+                    : "";
+
+        } catch (error) {
+            loadingMessage.textContent = "";
+            errorMessage.textContent =
+                "Impossible de charger les modèles : " + error.message;
+        }
+    }
+
+    // Afficher les modèles dans le tableau
+    function displayModels(list) {
+        tableBody.replaceChildren();
+
+        list.forEach(model => {
+            const row = document.createElement("tr");
+
+            function addCell(value) {
+                const cell = document.createElement("td");
+                cell.textContent = value ?? "-";
+                row.appendChild(cell);
+            }
+
+            addCell(model.id);
+            addCell(model.provider);
+            addCell(model.modelName);
+
+            const statusCell = document.createElement("td");
+            const status = document.createElement("span");
+
+            status.textContent = model.active ? "Actif" : "Inactif";
+            status.className = model.active
+                ? "status active"
+                : "status inactive";
+
+            statusCell.appendChild(status);
+            row.appendChild(statusCell);
+
+            tableBody.appendChild(row);
+        });
+
+        modelCount.textContent =
+            list.length + " modèle(s) affiché(s)";
+    }
+
+    // Recherche par fournisseur ou nom du modèle
+    searchInput.addEventListener("input", function () {
+        const keyword = this.value.toLowerCase().trim();
+
+        const filteredModels = models.filter(model =>
+            (model.provider || "").toLowerCase().includes(keyword) ||
+            (model.modelName || "").toLowerCase().includes(keyword)
+        );
+
+        displayModels(filteredModels);
+    });
+
+    // Chargement initial
+    loadModels();
+</script>
+
+</body>
+</html>

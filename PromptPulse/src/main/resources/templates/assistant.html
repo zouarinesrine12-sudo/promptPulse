@@ -1,0 +1,438 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PromptPulse | Assistant IA</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+
+    <style>
+        .chat-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .chat-history {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            min-height: 250px;
+            max-height: 500px;
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        .chat-message {
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 85%;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .assistant-message {
+            background: #f0f1f8;
+            align-self: flex-start;
+        }
+
+        .user-message {
+            background: #e5eaff;
+            align-self: flex-end;
+        }
+
+        .chat-message strong {
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .chat-form {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .chat-form input {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        .chat-form button {
+            padding: 12px 18px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            background: #5265d5;
+            cursor: pointer;
+        }
+
+        .chat-form button:hover {
+            background: #3d4fb8;
+        }
+
+        .chat-form button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .chat-status {
+            color: #666;
+            font-size: 13px;
+        }
+
+        .conversation-info {
+            color: #777;
+            font-size: 12px;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="app-layout">
+
+    <aside class="sidebar">
+        <div class="logo">Prompt<span>Pulse</span></div>
+        <p class="menu-title">MENU PRINCIPAL</p>
+
+        <nav>
+            <a th:href="@{/dashboard}">Dashboard</a>
+            <a th:href="@{/engineers}">Ingénieurs</a>
+            <a th:href="@{/models}">Modèles IA</a>
+            <a th:href="@{/usages}">Utilisations</a>
+            <a th:href="@{/assistant}" class="active">Assistant IA</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Assistant IA</h1>
+                <p>Votre assistant intelligent PromptPulse.</p>
+            </div>
+            <span class="admin-label">AI Assistant</span>
+        </header>
+
+        <section class="welcome">
+            <h2>Bienvenue dans l'assistant PromptPulse</h2>
+            <p>
+                Posez vos questions sur les ingénieurs,
+                les modèles et la consommation IA.
+            </p>
+        </section>
+
+        <section class="panel chat-panel">
+
+            <div id="chatHistory" class="chat-history">
+
+                <div class="chat-message assistant-message">
+                    <strong>PromptPulse Assistant</strong>
+                    Bonjour ! Je suis votre assistant intelligent.
+                    Comment puis-je vous aider ?
+                </div>
+
+            </div>
+
+            <p id="chatStatus" class="chat-status">
+                Prêt à répondre.
+            </p>
+
+            <p class="conversation-info">
+                Conversation ID :
+                <span id="conversationId"></span>
+            </p>
+
+            <form id="chatForm" class="chat-form">
+
+                <input
+                    type="text"
+                    id="questionInput"
+                    placeholder="Écrivez votre question..."
+                    autocomplete="off"
+                    required
+                >
+
+                <button type="submit" id="sendButton">
+                    Envoyer
+                </button>
+
+                <button type="button" id="streamButton">
+                    Réponse en direct
+                </button>
+
+            </form>
+
+        </section>
+
+    </main>
+
+</div>
+
+<footer>PromptPulse © 2026 — AI Usage Management</footer>
+
+<script>
+
+    // Récupérer ou créer un identifiant de conversation
+    let conversationId = sessionStorage.getItem("promptpulseConversationId");
+
+    if (!conversationId) {
+        conversationId = crypto.randomUUID();
+        sessionStorage.setItem(
+            "promptpulseConversationId",
+            conversationId
+        );
+    }
+
+    document.getElementById("conversationId").textContent =
+        conversationId;
+
+    const chatForm = document.getElementById("chatForm");
+    const questionInput = document.getElementById("questionInput");
+    const chatHistory = document.getElementById("chatHistory");
+    const chatStatus = document.getElementById("chatStatus");
+
+    const sendButton = document.getElementById("sendButton");
+    const streamButton = document.getElementById("streamButton");
+
+    // Ajouter un message dans la conversation
+    function addMessage(sender, message, type) {
+
+        const messageDiv = document.createElement("div");
+        messageDiv.className = "chat-message " + type;
+
+        const title = document.createElement("strong");
+        title.textContent = sender;
+
+        const content = document.createElement("p");
+        content.textContent = message;
+
+        messageDiv.appendChild(title);
+        messageDiv.appendChild(content);
+
+        chatHistory.appendChild(messageDiv);
+
+        chatHistory.scrollTop = chatHistory.scrollHeight;
+
+        return content;
+    }
+
+    // Bloquer les boutons pendant le traitement
+    function setLoading(loading) {
+        sendButton.disabled = loading;
+        streamButton.disabled = loading;
+        questionInput.disabled = loading;
+    }
+
+    // POST : envoyer une question et recevoir une réponse complète
+    async function sendQuestion(event) {
+
+        event.preventDefault();
+
+        const question = questionInput.value.trim();
+
+        if (!question) {
+            return;
+        }
+
+        addMessage("Vous", question, "user-message");
+
+        questionInput.value = "";
+
+        setLoading(true);
+        chatStatus.textContent = "L'assistant réfléchit...";
+
+        const answerElement = addMessage(
+            "PromptPulse Assistant",
+            "Génération de la réponse...",
+            "assistant-message"
+        );
+
+        try {
+
+            const response = await fetch("/api/ai/ask", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    question: question,
+                    conversationId: conversationId
+                })
+
+            });
+
+            if (!response.ok) {
+                throw new Error("Erreur HTTP : " + response.status);
+            }
+
+            const data = await response.json();
+
+            if (!data.answer) {
+                throw new Error("Le serveur a retourné une réponse vide.");
+            }
+
+            answerElement.textContent = data.answer;
+
+            chatStatus.textContent = "Réponse reçue.";
+
+        } catch (error) {
+
+            answerElement.textContent =
+                "Erreur : " + error.message;
+
+            chatStatus.textContent =
+                "Impossible de contacter l'assistant.";
+
+        } finally {
+
+            setLoading(false);
+            questionInput.focus();
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+
+        }
+    }
+
+    // GET : recevoir progressivement la réponse avec SSE
+    async function streamQuestion() {
+
+        const question = questionInput.value.trim();
+
+        if (!question) {
+            questionInput.focus();
+            return;
+        }
+
+        addMessage("Vous", question, "user-message");
+
+        questionInput.value = "";
+
+        setLoading(true);
+        chatStatus.textContent = "Réponse en cours de génération...";
+
+        const answerElement = addMessage(
+            "PromptPulse Assistant",
+            "",
+            "assistant-message"
+        );
+
+        try {
+
+            const params = new URLSearchParams({
+                question: question,
+                conversationId: conversationId
+            });
+
+            const response = await fetch(
+                "/api/ai/stream?" + params.toString(),
+                {
+                    method: "GET",
+                    headers: {
+                        "Accept": "text/event-stream"
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Erreur HTTP : " + response.status);
+            }
+
+            if (!response.body) {
+                throw new Error("Le flux de réponse est indisponible.");
+            }
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+
+            let buffer = "";
+            let fullAnswer = "";
+
+            while (true) {
+
+                const result = await reader.read();
+
+                if (result.done) {
+                    break;
+                }
+
+                buffer += decoder.decode(
+                    result.value,
+                    { stream: true }
+                );
+
+                const events = buffer.split(/\r?\n\r?\n/);
+
+                buffer = events.pop();
+
+                for (const event of events) {
+
+                    const lines = event.split(/\r?\n/);
+
+                    for (const line of lines) {
+
+                        if (line.startsWith("data:")) {
+
+                            const content = line.substring(5).replace(/^ /, "");
+
+                            fullAnswer += content;
+
+                            answerElement.textContent = fullAnswer;
+
+                            chatHistory.scrollTop =
+                                chatHistory.scrollHeight;
+                        }
+                    }
+                }
+            }
+
+            buffer += decoder.decode();
+
+            if (buffer.trim()) {
+                for (const line of buffer.split(/\r?\n/)) {
+                    if (line.startsWith("data:")) {
+                        fullAnswer += line.substring(5).replace(/^ /, "");
+                    }
+                }
+            }
+
+            answerElement.textContent = fullAnswer ||
+                "Aucune réponse reçue.";
+
+            chatStatus.textContent = "Streaming terminé.";
+
+        } catch (error) {
+
+            answerElement.textContent =
+                "Erreur : " + error.message;
+
+            chatStatus.textContent =
+                "Erreur pendant le streaming.";
+
+        } finally {
+
+            setLoading(false);
+            questionInput.focus();
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+
+        }
+    }
+
+    // Événement du formulaire : POST
+    chatForm.addEventListener("submit", sendQuestion);
+
+    // Événement du bouton : GET SSE
+    streamButton.addEventListener("click", streamQuestion);
+
+</script>
+
+</body>
+</html>
